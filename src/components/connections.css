@@ -1,0 +1,22 @@
+.connections h2 { font-size:17px; margin:0 0 6px; font-weight:600; }
+.connections p { font-size:13px; color:var(--text-secondary); line-height:1.55; margin:0 0 12px; }
+.connection { border-top:1px solid var(--border-hairline); }
+.connection-row { display:flex; align-items:center; gap:11px; padding:14px 5px; width:100%; font-size:14px; text-align:left; }
+.connection-row small { color:var(--text-muted); }
+.connection-row span:not(:first-child) { margin-left:auto; font-size:13px; color:var(--text-muted); }
+.connection-row svg:last-child, .connection-row:hover strong, .connection-row:hover span:not(:first-child) { color:var(--accent); }
+.connection-row strong {font-weight:550}
+.connection-edit { display:grid; gap:13px; padding:15px; border-radius:12px; background:var(--bg-canvas); margin-bottom:14px; }
+.connection-edit label { display:grid; gap:6px; color:var(--text-secondary); font-size:13px; min-width:0; }
+.connection-edit .text-input { width:100%; min-width:0; }
+.connection-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.connection-buttons:last-child {justify-content:flex-end}
+.connection-buttons select {flex:1; min-width:min(190px,100%) !important}
+.connections p[role=status]{color:var(--status-green)}
+.connections p[role=alert], .disconnect {color:var(--status-red)}
+.disconnect{display:flex;align-items:center;gap:6px;margin-right:auto}
+.connections .connection-edit p{margin:0}
+.startup-choice{display:flex;align-items:center;gap:10px;cursor:pointer}
+.startup-choice input{width:17px;height:17px;accent-color:var(--accent)}
+@media(max-width:550px){.connection-row small{display:none}.connection-edit{padding:10px}.connection-row{gap:7px}.connection-buttons{gap:7px}}
+

@@ -1,0 +1,153 @@
+/* Agent workspace */
+.chat-stage.agent-stage.empty {padding-block:12px 5vh}
+.agent-stage .composer-area {width:min(100%,808px)}
+.agent-stage .chat-container {max-width:760px;gap:24px}
+.agent-stage .composer-box {gap:12px;border-radius:20px;padding:17px 15px 13px}
+.agent-stage .composer-textarea {min-height:34px}
+.empty.agent-stage .composer-textarea {min-height:64px}
+.agent-stage .composer-box:focus-within {border-color:color-mix(in srgb,var(--accent) 46%,var(--border-strong));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 5%,transparent)}
+.agent-welcome {position:relative;display:flex;align-items:flex-end;min-height:166px;isolation:isolate;margin:0 0 7px;padding:0 6px 21px}
+.lookout {width:55%;max-height:172px;position:absolute;bottom:0;right:-1%;z-index:-1;mask-image:linear-gradient(to bottom,transparent,#000 24%,#000 85%,transparent);pointer-events:none}
+.agent-welcome span {display:flex;align-items:center;gap:8px;font-size:14px;color:var(--accent);font-weight:550;margin-bottom:12px}
+.agent-welcome h1 {font:400 clamp(32px,3.4vw,42px)/1.12 var(--font-display);letter-spacing:-.04em;margin:0}
+.agent-starters {display:grid;margin:19px 6px 0}
+.agent-starters button {display:flex;align-items:center;gap:14px;padding:13px 10px;text-align:left;font-size:14px;color:var(--text-secondary)}
+.agent-starters button+button {border-top:1px solid var(--border-hairline)}
+.agent-starters svg {color:var(--text-muted)}
+.agent-starters svg:last-child {margin-left:auto;opacity:.65}
+.agent-starters button:hover, .agent-starters button:hover svg {color:var(--accent)}
+.agent-starters button:hover svg:last-child {opacity:1}
+.project-bar,.project-bar button,.project-dialog header,.project-dialog form,.project-row,.project-dialog label,.browse-project,
+.agent-request header,.agent-request strong,.agent-answer,.agent-answer button,.approval-project,.change-heading,.change-title,.change-undo,.diff-pages,
+.agent-log-title,.agent-timeline summary {display:flex;align-items:center;gap:9px}
+.project-bar {justify-content:space-between;margin:0 1px 9px}
+.project-bar button {min-width:0;font-size:13px;padding:6px 8px;line-height:20px;border-radius:8px;gap:7px;color:var(--text-secondary)}
+.project-bar button svg,.agent-timeline svg,.change-heading svg,.project-dialog svg,.approval-project svg {flex:none}
+.project-bar button svg:last-child,.project-dialog p,.project-row small,.agent-timeline small,.change-heading small {color:var(--text-muted)}
+.project-bar button:not(:disabled):hover,.change-undo:not(:disabled):hover,.agent-timeline summary:hover,.approval-project:hover,.project-row:hover {background:var(--bg-hover)}
+.project-bar button:disabled {cursor:default}
+.project-bar .project-pick {font-weight:550;font-size:14px;color:var(--text-primary)}
+.project-pick svg:first-child,.project-bar .project-pick[data-empty=true],.project-policy[data-mode=auto] svg:first-child,.agent-request strong svg {color:var(--accent)}
+.project-pick span,.project-row small,.approval-project span,.agent-timeline code {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.project-bar .project-policy {margin-left:auto;flex-shrink:0}
+.project-dialog {width:min(448px,93vw);max-height:90vh;padding:0;border:1px solid var(--border-strong);color:var(--text-primary);background:var(--bg-surface);border-radius:20px;box-shadow:var(--shadow-lg);overflow:auto}
+.project-dialog::backdrop {background:#08091199;backdrop-filter:blur(4px)}
+.project-dialog>div {padding:19px 22px 22px}
+.project-dialog header {justify-content:space-between;margin-bottom:8px}
+.project-dialog h2 {margin:0;font-size:19px;font-weight:600;letter-spacing:-.025em}
+.project-dialog p {font-size:13px;line-height:1.55;margin:9px 0}
+.project-dialog h3 {margin:0 0 7px;font-size:13px;font-weight:600;color:var(--text-secondary)}
+.project-dialog section+section,.project-dialog form+section {margin-top:16px;padding-top:16px;border-top:1px solid var(--border-strong)}
+.project-dialog form,.browse-project {margin-top:16px}
+.project-dialog form input {min-width:0;flex:1;background:var(--bg-canvas);border:1px solid var(--border-strong);border-radius:10px;padding:10px 12px;font-size:14px}
+.browse-project {justify-content:center;width:100%;padding:11px;border:1px solid var(--border-strong);border-radius:10px;font-weight:550}
+.browse-project:hover {background:var(--bg-hover)}
+.project-row {width:100%;text-align:left;padding:11px 12px;gap:12px;border-radius:12px;font-size:14px;font-weight:550;align-items:flex-start}
+.project-row svg {margin-top:3px}
+.project-row span {flex:1;min-width:0;overflow-wrap:anywhere}
+.project-row small {display:block;font-weight:400;font-size:12.5px;line-height:1.48;margin-top:3px}
+.project-row[aria-pressed] small {white-space:normal}
+.project-row[aria-pressed=true] {background:var(--accent-soft);color:var(--accent)}
+.project-dialog label {font-size:13.5px;cursor:pointer;padding:7px 0;color:var(--text-secondary)}
+.project-dialog label input {margin:0 0 0 auto;accent-color:var(--accent);width:16px;height:16px}
+.project-dialog footer {margin-top:16px;text-align:right}
+.project-dialog button:disabled {opacity:.55;cursor:default}
+
+.approval-project[aria-expanded=true] svg:last-child {transform:rotate(90deg)}
+.change-heading .expand-change {width:27px;height:27px}
+.diff-dialog {width:96vw;height:94vh;max-width:none;max-height:none;background:var(--bg-code);border:1px solid var(--border-strong);color:var(--text-primary);padding:0;border-radius:16px;box-shadow:var(--shadow-lg)}
+.diff-dialog[open] {display:flex;flex-direction:column}
+.diff-dialog::backdrop {background:#080911b8;backdrop-filter:blur(4px)}
+.agent-change .diff-dialog header {display:flex;align-items:center;justify-content:flex-start;background:var(--bg-surface);padding:10px 18px;gap:12px;border-bottom:1px solid var(--border-hairline)}
+.diff-dialog header strong {display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:14px var(--font-mono)}
+.diff-dialog header button {margin-left:auto}
+.agent-change .diff-dialog pre.change-diff {max-height:none;flex:1;font-size:14px;padding-block:14px}
+.agent-change .diff-dialog .diff-pages {padding-block:14px;background:var(--bg-surface)}
+.project-bar button:disabled {opacity:.78}
+.agent-stage .model-select-btn:disabled {opacity:.8}
+
+
+/* Activity log */
+.agent-progress {font-size:12px;color:var(--text-muted);font-weight:400;display:inline-flex;align-items:center;gap:7px}
+.agent-progress:before {content:'';display:block;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.agent-log-title {font-size:13px;color:var(--text-secondary);padding:3px 0;max-width:100%;flex-wrap:wrap}
+.agent-log-title>span {color:var(--text-muted);font-size:12.5px}
+.agent-log-title:hover,.agent-log-title:hover svg {color:var(--accent)}
+.agent-log-title svg {color:var(--text-muted)}
+.agent-log {margin:6px 0 3px 7px;padding-left:13px;border-left:1px solid var(--border-strong)}
+.agent-timeline summary {list-style:none;padding:7px 6px;cursor:pointer;color:var(--text-secondary);font-size:13px;border-radius:6px}
+.agent-timeline code {font:12.5px var(--font-mono);color:var(--text-muted);max-width:50%}
+.agent-timeline summary code {flex:1;max-width:none;min-width:0}
+.agent-timeline small,.change-heading small {font-size:12px}
+.agent-timeline [data-status=done] summary>svg:first-child,.change-added {color:var(--status-green)}
+.agent-timeline [data-status=error] summary>svg:first-child,.agent-change [role=alert],.agent-request p[role=alert],.change-removed,.agent-log-title span.change-removed {color:var(--status-red)}
+.agent-timeline [open] summary>svg:last-child,.agent-log-title[aria-expanded=true]>svg:last-child,.change-title[aria-expanded=true]>svg:first-child {transform:rotate(90deg)}
+
+/* Review */
+.agent-request {background:var(--bg-surface);border:1px solid var(--border-strong);border-radius:17px;overflow:hidden;margin:2px 0 4px;box-shadow:var(--shadow-sm)}
+.agent-request header {justify-content:space-between;padding:15px 18px;gap:12px}
+.agent-request strong {font-size:15px;font-weight:600;letter-spacing:-.012em}
+.approval-project {min-width:0;max-width:42%;padding:3px 6px;color:var(--text-muted);font-size:12.5px;border-radius:6px;gap:6px}
+.approval-path,.change-root {display:block;overflow-wrap:anywhere;color:var(--text-muted);font:12px/1.5 var(--font-mono);padding:0 18px 12px}
+.agent-change {min-width:0;border:1px solid var(--border-hairline);border-radius:12px;overflow:hidden}
+.agent-request .agent-change {border-radius:0;border-inline:none;border-color:var(--border-hairline)}
+.change-heading {padding:10px 13px;flex-wrap:wrap;gap:8px;background:var(--bg-surface)}
+.agent-request .change-heading {background:var(--bg-canvas);padding:10px 17px}
+.change-title {flex:1 1 152px;min-width:0;font-size:13px;color:var(--text-primary);text-align:left}
+.change-title svg {color:var(--text-muted)}
+.change-title strong {font:500 13px/1.5 var(--font-mono);overflow-wrap:anywhere;unicode-bidi:plaintext}
+.change-title span {font:13px var(--font-mono)}
+.change-title span:first-of-type {margin-left:3px}
+.change-undo,.diff-pages button {color:var(--text-secondary);font-size:12.5px;padding:4px 7px;border-radius:6px;gap:5px}
+.agent-change pre,.agent-timeline pre,.agent-request>pre {font:13px/1.65 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:min(30vh,320px);overflow:auto;background:var(--bg-code);margin:0;padding:12px 15px;tab-size:2;color:var(--text-secondary);user-select:text;unicode-bidi:plaintext}
+.agent-timeline pre {border-radius:9px}
+.agent-request>pre {padding:15px 19px;font-size:14px}
+.agent-change pre.change-diff {padding:7px 0}
+.change-diff .diff-line {display:grid;grid-template-columns:4.6ch 4.6ch 3ch minmax(0,1fr);padding:1px 12px 1px 4px}
+.diff-line i {text-align:right;color:var(--text-muted);user-select:none;opacity:.7;font:inherit;font-size:12px;line-height:22px}
+.diff-line b {text-align:center;user-select:none;font-weight:500}
+.diff-line span {unicode-bidi:plaintext}
+.diff-line mark {color:inherit;background:color-mix(in srgb,currentColor 16%,transparent);border-radius:3px}
+.change-diff .change-added {background:var(--status-green-bg)}
+.change-diff .change-removed {background:var(--status-red-bg)}
+.agent-change p,.diff-pages,.agent-request>p {padding:10px 18px 0;font-size:12.5px;color:var(--text-muted);margin:0}
+.change-root,.agent-change p,.diff-pages {padding:9px 14px}
+.diff-pages {justify-content:center}
+.agent-answer {justify-content:flex-end;flex-wrap:wrap;padding:13px 16px}
+.agent-answer button {font-size:13px;min-height:35px;padding:7px 14px;border-radius:9px;gap:6px}
+.agent-answer button[data-danger=true] {background:var(--status-red);color:var(--bg-canvas)}
+.agent-answer button:disabled,.agent-change button:disabled {opacity:.55;cursor:default}
+@media (max-width:1050px) {
+  .agent-welcome h1 {font-size:33px}
+  .agent-welcome {min-height:143px}
+}
+@media (max-width:670px) {
+  .agent-welcome h1 {font-size:31px}
+  .agent-welcome {min-height:120px;padding-bottom:14px}
+  .lookout {width:49%}
+}
+@media (max-width:550px) {
+  .agent-welcome h1 {font-size:clamp(24px,7vw,29px);max-width:185px}
+  .agent-welcome span {font-size:12.5px;margin-bottom:6px}
+  .lookout {width:66%;right:-3%}
+  .project-bar {gap:3px}
+  .project-bar button,.project-bar .project-pick {font-size:12px;gap:4px;padding-inline:4px}
+  .project-dialog>div {padding:14px}
+  .agent-request header {padding:12px;gap:5px}
+  .agent-request strong {font-size:13px;gap:6px}
+  .agent-stage .composer-box {padding:14px 10px 10px}
+  .agent-timeline summary {gap:5px;font-size:12px}
+  .agent-answer {padding:10px}
+  .agent-answer button {padding:6px 9px}
+  .change-diff .diff-line {grid-template-columns:3.4ch 3.4ch 2.4ch minmax(0,1fr);padding-left:0}
+  .agent-change pre {font-size:12px}
+  .agent-starters button {padding:12px 6px}
+}
+@media (max-height:680px) {
+  .agent-welcome {min-height:108px;padding-bottom:10px}
+  .lookout {max-height:127px}
+  .chat-stage.agent-stage.empty {padding-block:0}
+  .agent-starters {margin-top:10px}
+  .agent-starters button {padding-block:9px}
+}
+

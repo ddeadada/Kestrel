@@ -1,0 +1,67 @@
+.agent-plan {border-bottom:1px solid var(--border-hairline);padding:3px 0 10px;color:var(--text-secondary)}
+.agent-plan summary,.agent-notes>div,.agent-terminal>div,.agent-outcome,.agent-revise,.agent-revise-actions,.agent-steer {display:flex;align-items:center;gap:8px;font-size:13px}
+.agent-plan summary {cursor:pointer;list-style:none}
+.agent-plan summary span {color:var(--text-muted);font-size:12px}
+.agent-plan summary strong {flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;color:var(--accent)}
+.agent-plan summary svg,.agent-notes svg,.agent-terminal svg,.agent-outcome svg {flex:none}
+.agent-plan[open] summary svg:last-child {transform:rotate(90deg)}
+.agent-plan ol {margin:9px 0 0;padding-left:28px}
+.agent-plan li {padding:3px 0 3px 6px;font-size:13px}
+.agent-plan li[aria-current=step] {color:var(--accent)}
+.agent-notes {display:grid;gap:6px;max-height:120px;overflow:auto}
+.agent-notes>div {align-items:baseline;color:var(--text-secondary);white-space:pre-wrap;overflow-wrap:anywhere}
+.agent-notes svg {color:var(--accent);align-self:flex-start;margin-top:3px}
+.agent-notes b {font-weight:550;color:var(--accent);margin-right:5px}
+.agent-terminal {border-radius:12px;border:1px solid var(--border-strong);overflow:hidden;background:var(--bg-code)}
+.agent-terminal>div {font:13px var(--font-mono);background:var(--bg-surface);padding:10px 14px;white-space:pre-wrap}
+.agent-terminal pre {font:13px/1.6 var(--font-mono);margin:0;padding:12px 15px;max-height:23vh;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;color:var(--text-secondary);user-select:text}
+.agent-outcome {font-size:12.5px;color:var(--text-muted)}
+.agent-outcome[data-status=ok] svg {color:var(--status-green)}
+.agent-outcome[data-status=error] {color:var(--status-red)}
+.agent-answer button.agent-revise {margin-right:auto;font-size:13px;color:var(--text-secondary);padding-left:3px}
+.agent-revise:hover {color:var(--accent)}
+.agent-note-form {padding:13px 15px 15px}
+.agent-note-form textarea {display:block;box-sizing:border-box;width:100%;padding:10px 12px;border-radius:10px;background:var(--bg-canvas);border:1px solid var(--border-strong);font-size:14px;line-height:1.55;resize:vertical;min-height:74px;max-height:20vh;color:var(--text-primary)}
+.agent-revise-actions {margin-top:11px;justify-content:flex-end;flex-wrap:wrap}
+.agent-revise-actions small {flex:1 1 152px;color:var(--text-muted);font-size:12px}
+.agent-steer {padding:7px 12px;border-radius:16px;background:var(--accent-soft);color:var(--accent);font-weight:550}
+.agent-steer:hover {background:var(--bg-hover)}
+.agent-stage .composer-right:has(.agent-steer) .icon-btn {display:none}
+@media (max-width:570px) {
+  .agent-answer {gap:5px}
+  .agent-answer button.agent-revise {padding-inline:3px}
+  .agent-answer button {font-size:12px}
+  .agent-answer .btn-secondary svg,.agent-steer svg {display:none}
+  .agent-steer {padding-inline:8px;font-size:12px}
+  .agent-stage .composer-toolbar:has(.agent-steer) .tool-toggle[title="Поиск в интернете"] {display:none}
+  .agent-plan summary {gap:5px}
+}
+.review-status {display:flex;align-items:center;justify-content:space-between;width:min(100%,808px);margin:0 auto;padding:10px 24px 23px;color:var(--text-muted);font-size:12.5px}
+.review-status span,.review-status button,.files-root,.files-search,.files-list button,.project-files footer {display:flex;align-items:center;gap:8px}
+.review-status span {font-variant-numeric:tabular-nums}
+.review-status button {padding:8px 11px;border:1px solid var(--border-strong);color:var(--text-secondary);border-radius:11px;font-size:13px}
+.review-status button:hover {background:var(--bg-hover)}
+.agent-stage .composer-area[hidden] {display:none}
+.agent-stage .agent-at {font:500 18px var(--font-sans);color:var(--text-secondary)}
+.project-files {width:min(510px,94vw)}
+.files-root {color:var(--text-muted);margin:8px 0 12px;font-size:13px;overflow-wrap:anywhere}
+.files-root button {display:flex;padding:5px;border:1px solid var(--border-strong);border-radius:7px}
+.files-root button:disabled {opacity:.4}
+.files-search {padding:0 12px;border:1px solid var(--border-strong);background:var(--bg-canvas);border-radius:11px;color:var(--text-muted)}
+.files-search:focus-within {border-color:var(--accent)}
+.files-search input {min-width:0;width:100%;padding:11px 1px;color:var(--text-primary);background:transparent;border:0;box-shadow:none;font-size:14px}
+.files-search input:focus-visible {box-shadow:none}
+.files-list {height:min(38vh,330px);overflow-y:auto;margin:10px 0}
+.files-list p {text-align:center;padding:25px 0}
+.files-list button {padding:9px 10px;width:100%;border-radius:9px;gap:12px;font-size:14px;text-align:left;color:var(--text-secondary)}
+.files-list button span {flex:1;overflow-wrap:anywhere}
+.files-list button small {display:block;font-size:12px;color:var(--text-muted)}
+.files-list button[aria-selected=true] {color:var(--accent);background:var(--accent-soft)}
+.files-list button:hover {background:var(--bg-hover)}
+.project-files footer {justify-content:space-between;font-size:12px;color:var(--text-muted);padding-top:12px;border-top:1px solid var(--border-strong)}
+.project-files footer button {color:var(--accent);font-size:12.5px}
+@media (max-width:550px) {
+  .review-status {padding:8px 12px 14px;font-size:12px}
+  .review-status button {padding:7px 9px;font-size:12px}
+  .agent-stage .composer-left:has(.agent-at) .tool-toggle[title="Поиск в интернете"] span {display:none}
+}

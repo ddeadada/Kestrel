@@ -1,0 +1,63 @@
+{
+  "name": "kestrel-ai",
+  "private": true,
+  "version": "0.1.0",
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "server": "node server/index.mjs",
+    "build": "tsc -b && vite build",
+    "electron": "electron .",
+    "electron:build": "npm run build && electron-builder --win",
+    "test": "node --test server/search.test.mjs server/workspace.test.mjs",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "build": {
+    "appId": "ai.kestrel.desktop",
+    "productName": "Kestrel",
+    "asar": false,
+    "electronDist": "node_modules/electron/dist",
+    "electronVersion": "33.4.11",
+    "directories": {
+      "output": "dist-clean"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "server/index.mjs",
+      "server/search.mjs",
+      "server/providers.mjs",
+      "server/workspace.mjs",
+      "server/project.mjs",
+      "server/agent-session.mjs",
+      "server/context.mjs",
+      "package.json"
+    ],
+    "win": {
+      "target": "dir"
+    },
+    "npmRebuild": false
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
+    "lucide-react": "^1.88.0",
+    "monaco-editor": "^0.52.2",
+    "node-pty": "^1.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}
