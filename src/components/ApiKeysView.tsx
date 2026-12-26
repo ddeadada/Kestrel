@@ -1,3 +1,4 @@
+import { localApiUrl } from '../localApi';
 import { ProviderPanel } from './ProviderPanel';
 import React, { useState } from 'react';
 import { Plus, Copy, Check, Ban, PanelLeftOpen, X } from 'lucide-react';
@@ -38,7 +39,7 @@ export const ApiKeysView: React.FC<ApiKeysViewProps> = ({
     setModalOpen(false);
   };
 
-  const baseURL = window.location.port==='8788' ? 'http://localhost:8788/v1' : 'http://localhost:8787/v1';
+  const baseURL = localApiUrl;
   const snippets: Record<LangTab, string> = {
     curl: `curl ${baseURL}/chat/completions \\
   -H "Content-Type: application/json" \\

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  FolderCode, Bookmark,
   KeyRound,
   Wallet,
   Layers,
@@ -48,6 +49,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [search, setSearch] = useState('');
 
+  const count=history.conversations.reduce((n,chat)=>n+(chat.bookmarks?.length??0),0);
+  const folders=new Set(history.conversations.map(c=>c.project).filter(Boolean)).size;
   const sections = [
     { id: 'models', label: 'Модели и тарифы', Icon: Layers },
     { id: 'keys', label: 'API-ключи', Icon: KeyRound },
@@ -59,7 +62,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside className="sidebar" hidden={collapsed} aria-label="Боковая панель">
       <div className="sidebar-header">
-        <Brand />
+        <Brand /><small className="build-tag">0.2</small>
         <button className="icon-btn" onClick={onCollapse} title="Свернуть панель">
           <PanelLeftClose size={18} />
         </button>
@@ -67,6 +70,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <button className="new-chat-btn" onClick={() => { setSearch(''); onNewChat(); }}>
         <Plus size={18} /> Новый чат <kbd>Ctrl K</kbd>
       </button>
+      <nav className="library-links" aria-label="Библиотека">
+        <button className={'nav-item'+(activeTab==='projects'?' active':'')} onClick={()=>onSelectTab('projects')}>
+          <FolderCode size={17}/>Проекты{!!folders&&<small>{folders}</small>}</button>
+        <button className={'nav-item'+(activeTab==='bookmarks'?' active':'')} onClick={()=>onSelectTab('bookmarks')}>
+          <Bookmark size={17}/>Закладки{!!count&&<small>{count}</small>}</button>
+      </nav>
       <History {...history} activeConvId={activeTab === 'chat' ? activeConvId : ''}
         search={search} setSearch={setSearch} />
       <nav className="sidebar-nav" aria-label="Основная навигация">

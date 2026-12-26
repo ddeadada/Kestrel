@@ -326,3 +326,51 @@ test('context bounds, cursor location and tool call history',async t=>{
   assert.equal(messages[1].content,'keep');
   assert.equal(messages[2].content.length,10000);
 });
+
+
+test('reasoning effort follows the model across chat and agent requests',async()=>{
+  const {effortLevels,effortOptions}=await import('./effort.mjs');
+  const router={provider:'openrouter',model:'test:free',id:'nemotron-35-lightning-or-free'};
+  assert.deepEqual(effortOptions(router,'auto'),{reasoning:{enabled:false}});
+  assert.deepEqual(effortOptions(router,'enabled'),{reasoning:{enabled:true}});
+  assert.deepEqual(effortOptions(router,'invalid'),{reasoning:{enabled:false}});
+  const gpt={provider:'openrouter',id:'gpt-6.2-astra',model:'openai/gpt-6.2-astra'};
+  assert.deepEqual(effortOptions(gpt,'high'),{reasoning:{effort:'high'}});
+  assert.deepEqual(effortOptions(gpt,'max'),{reasoning:{effort:'max'}});
+  assert.deepEqual(effortOptions({id:'deepseek-free',provider:'pollinations',reasoning:true},'medium'),{reasoning_effort:'medium'});
+  assert.deepEqual(effortOptions({provider:'openai',direct:true,model:'gpt-5'},'low'),{reasoning_effort:'low'});
+  assert.deepEqual(effortOptions({provider:'openai',direct:true,model:'gpt-4o'},'high'),{});
+  assert.deepEqual(effortOptions({provider:'ollama'},'high'),{});
+  assert.equal(effortLevels('direct:openai:gpt-6.3-astra').at(-1),'xhigh');
+  assert.equal(effortLevels('gemini-4-neon').at(-1),'xhigh');
+  assert.deepEqual(effortLevels('unknown'),[]);
+});
+
+test('trace_symbol groups references, matches whole identifiers and excludes private content',async t=>{
+  const {traceSymbol,traceReport}=await import('./references.mjs');
+  const {project,dir}=fixture(t);
+  const write=(file,body)=>fs.writeFileSync(path.join(dir,file),body);
+  write('math.js','export function total(value) { return value; }');
+  write('main.ts','subtotal(3)\nconst token = "dummy-example"; total(3);');
+  write('main.spec.ts','expect(total(2)).toBe(2)');
+  write('.env','total');
+  write('secrets.ts','total');
+  const data=await traceSymbol(project,'total');
+  assert.deepEqual(data.counts,{definition:1,test:1,use:1});
+  assert.equal(data.hits.find(h=>h.kind==='use').line,2);
+  assert.doesNotMatch(traceReport(data),/dummy-example/);
+  write('main.ts','other(3);');
+  assert.equal((await traceSymbol(project,'TOTAL')).counts.use,0);
+  await assert.rejects(traceSymbol(project,'x'));
+  await assert.rejects(traceSymbol(project,'total',AbortSignal.abort()));
+});
+
+test('trace_symbol bounds repetitive matches and supports non-Latin names',async t=>{
+  const {traceSymbol,traceReport}=await import('./references.mjs');
+  const {dir,project}=fixture(t);
+  fs.writeFileSync(path.join(dir,'sample.py'),'def сумма():\n'+'  сумма()\n'.repeat(90));
+  const result=await traceSymbol(project,'сумма');
+  assert.equal(result.counts.use,90);
+  assert.equal(result.partial,true);
+  assert.equal(JSON.parse(traceReport(result)).hits.length,11);
+});

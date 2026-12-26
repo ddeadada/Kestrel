@@ -1,7 +1,7 @@
 {
   "name": "kestrel-ai",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
@@ -9,10 +9,11 @@
     "server": "node server/index.mjs",
     "build": "tsc -b && vite build",
     "electron": "electron .",
-    "electron:build": "npm run build && electron-builder --win",
+    "electron:build": "npm run build && electron-builder --win dir --x64 --publish never",
     "test": "node --test server/search.test.mjs server/workspace.test.mjs",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "setup": "npm run electron:build && node build/setup.cjs"
   },
   "build": {
     "appId": "ai.kestrel.desktop",
@@ -33,12 +34,21 @@
       "server/project.mjs",
       "server/agent-session.mjs",
       "server/context.mjs",
+      "server/effort.mjs",
+      "server/references.mjs",
       "package.json"
     ],
     "win": {
-      "target": "dir"
+      "target": "dir",
+      "icon": "build/icon.ico"
     },
-    "npmRebuild": false
+    "npmRebuild": false,
+    "extraMetadata": {
+      "kestrelPublic": true
+    },
+    "toolsets": {
+      "winCodeSign": "1.1.0"
+    }
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.10.0",
@@ -59,5 +69,7 @@
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
-  }
+  },
+  "author": "Kestrel",
+  "description": "Kestrel — чат с ИИ, поиск в сети и работа с кодом"
 }

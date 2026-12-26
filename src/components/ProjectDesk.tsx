@@ -1,3 +1,4 @@
+import { CodeSearch } from './CodeSearch';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, BookOpen, Check, ChevronRight, FileCode2, Folder, FolderOpen, GitFork, LoaderCircle, PanelRightClose, RefreshCw, Search, ShieldCheck, X } from 'lucide-react';
 import { projectName } from '../projectName';
@@ -6,7 +7,7 @@ import './desk.css';
 type FileInfo={path:string;symbols:string[];dependencies:string[]};
 type Index={files:FileInfo[];limited:boolean;checks:string[];note:string;version:string};
 type Props={
-  studio:boolean;activeFile:string;openFile:(path:string)=>void;
+  studio:boolean;activeFile:string;openFile:(path:string,line?:number)=>void;ask:(text:string)=>void;
   root:string; close:()=>void; attach:(path:string)=>void; refresh:number;
   autoCheck:boolean; setAutoCheck:(value:boolean)=>void; busy:boolean; readOnly:boolean;
 };
@@ -33,11 +34,11 @@ function treeRows(files:FileInfo[],folder:string,query:string){
   return [...Array.from(dirs).sort(),...rows.sort()];
 }
 
-export function ProjectDesk({root,studio,activeFile,openFile,close,attach,refresh,autoCheck,setAutoCheck,busy,readOnly}:Props){
+export function ProjectDesk({root,studio,activeFile,openFile,ask,close,attach,refresh,autoCheck,setAutoCheck,busy,readOnly}:Props){
   const [index,setIndex]=useState<Index>();
   const [loading,setLoading]=useState(true);
   const [revision,setRevision]=useState(0);
-  const [memory,setMemory]=useState(false);
+  const [page,setPage]=useState<'files'|'memory'|'code'>('files');
   const [error,setError]=useState('');
   const [selected,select]=useState('');
   const [folder,setFolder]=useState('');
@@ -97,11 +98,13 @@ export function ProjectDesk({root,studio,activeFile,openFile,close,attach,refres
       <button type="button" className="icon-btn" title="Закрыть панель проекта" onClick={close}><PanelRightClose size={16}/></button>
     </header>
     <nav>
-      <button type="button" aria-pressed={!memory} onClick={()=>setMemory(false)}><GitFork size={15}/>Структура</button>
-      <button type="button" aria-pressed={memory} onClick={()=>setMemory(true)}><BookOpen size={15}/>Память{draft!==undefined?' •':''}</button>
+      <button type="button" aria-pressed={page==='files'} onClick={()=>setPage('files')}><GitFork size={15}/>Структура</button>
+      <button type="button" aria-pressed={page==='code'} onClick={()=>setPage('code')}><Search size={15}/>Код</button>
+      <button type="button" aria-pressed={page==='memory'} onClick={()=>setPage('memory')}><BookOpen size={15}/>Память{draft!==undefined?' •':''}</button>
     </nav>
     {error && <p role="alert">{error}</p>}
-    {memory?<div className="desk-memory">
+    {page==='code'?<CodeSearch root={root} refresh={refresh+revision} busy={busy} openFile={openFile} ask={ask}/>:
+    page==='memory'?<div className="desk-memory">
       <h3>Заметки проекта</h3>
       <p>Сохранённые заметки доступны во всех чатах этой папки. Kestrel передаёт их модели при запуске задачи.</p>
       <textarea aria-label="Заметки проекта" disabled={!index||saving} maxLength={4000} value={text}

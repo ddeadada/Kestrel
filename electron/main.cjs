@@ -3,9 +3,16 @@ const path = require('node:path');
 const http = require('node:http');
 const { spawn } = require('node:child_process');
 
-const testProfile = require('node:fs').existsSync(path.join(__dirname,'..','server','test-provider.json'));
-const port = testProfile ? 8788 : 8787;
+// Keep public installations separate from development and private test profiles.
+const publicBuild = require('../package.json').kestrelPublic === true;
+const testProfile = !publicBuild && require('node:fs').existsSync(path.join(__dirname,'..','server','test-provider.json'));
+const port = publicBuild ? 8789 : testProfile ? 8788 : 8787;
 const origin = 'http://localhost:' + port;
+if (publicBuild) {
+  const profile = path.join(app.getPath('appData'),'Kestrel');
+  require('node:fs').mkdirSync(profile,{recursive:true});
+  app.setPath('userData',profile);
+}
 if (testProfile) {
   const profile = path.join(app.getPath('appData'),'Kestrel-Test');
   require('node:fs').mkdirSync(profile, { recursive:true });
@@ -37,11 +44,14 @@ function checkServerReady() {
 
 async function ensureBackendRunning() {
   const alreadyUp = await checkServerReady();
-  if (alreadyUp) return;
+  if (alreadyUp) {
+    if (publicBuild) throw Error('Port in use');
+    return;
+  }
 
   const serverPath = path.join(__dirname, '..', 'server', 'index.mjs');
   const env = { ...process.env, ELECTRON_RUN_AS_NODE:'1', KESTREL_INSTANCE:proof, PORT:String(port) };
-  if (testProfile) {
+  if (publicBuild || testProfile) {
     env.KESTREL_DATA_DIR = path.join(app.getPath('userData'),'data');
     for (const key of Object.keys(env)) if (key.endsWith('_API_KEY')) delete env[key];
   }
@@ -53,7 +63,7 @@ async function ensureBackendRunning() {
 
   serverProc.on('exit',()=>{verified=false;closeShells();});
   for (let i = 0; i < 75; i++) {
-    if (await checkServerReady()) return;
+    if (await checkServerReady() && (!publicBuild || verified)) return;
     await new Promise((r) => setTimeout(r, 150));
   }
   throw Error('Не удалось запустить сервер Kestrel.');
@@ -103,7 +113,17 @@ function createWindow() {
   });
 }
 
-app.whenReady().then(async () => {
+if (publicBuild && !app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow?.isMinimized()) mainWindow.restore();
+    mainWindow?.focus();
+  });
+  app.whenReady().then(start);
+}
+
+async function start() {
   ipcMain.handle('pick-folder', async () => {
     const res = await dialog.showOpenDialog(mainWindow, {
       properties: ['openDirectory'],
@@ -126,7 +146,7 @@ app.whenReady().then(async () => {
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
-});
+}
 
 app.on('window-all-closed', () => {
   if (serverProc) {

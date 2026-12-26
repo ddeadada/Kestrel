@@ -1,3 +1,4 @@
+import type { Effort } from '../server/effort.mjs';
 export type Theme = 'dark' | 'light' | 'midnight' | 'aurora' | 'sunset' | 'rose';
 
 export interface AuthUser {
@@ -7,7 +8,7 @@ export interface AuthUser {
   initials: string;
 }
 
-export type NavTab = 'chat' | 'keys' | 'billing' | 'models' | 'settings' | 'faq';
+export type NavTab = 'chat' | 'keys' | 'billing' | 'models' | 'settings' | 'faq' | 'projects' | 'bookmarks';
 
 export interface UserPreferences {
   defaultModelId: string;
@@ -118,6 +119,7 @@ export interface SearchSource {
 }
 
 export interface ChatMessage {
+  inherited?:boolean;
   failed?: 'error' | 'stopped';
   actualModel?: string;
   limited?: boolean;
@@ -144,6 +146,9 @@ export interface ChatMessage {
 }
 
 export interface Conversation {
+  bookmarks?:string[];
+  parent?:{id:string;message:string};
+  effort?: Effort;
   project?: string;
   agentMode?: boolean;
   autoCheck?: boolean;

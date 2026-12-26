@@ -1,7 +1,8 @@
+import { localApiUrl } from '../localApi';
 import { Faq } from './Faq';
 import { Brand, Horizon } from './Brand';
 import React, { useState } from 'react';
-import { Copy, Check, Monitor, Terminal, ArrowRight } from 'lucide-react';
+import { Copy, Check, Monitor, Download, ArrowRight } from 'lucide-react';
 import { AI_MODELS, PRICING_PLANS } from '../data/mockData';
 
 interface DocsSiteProps {
@@ -33,7 +34,7 @@ export const DocsSite: React.FC<DocsSiteProps> = ({ onOpenApp }) => {
   };
 
   const quickstartCode: Record<SdkLang, string> = {
-    curl: `curl http://localhost:8787/v1/chat/completions \\
+    curl: `curl ${localApiUrl}/chat/completions \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer sk-kst-your-api-key" \\
   -d '{
@@ -46,7 +47,7 @@ export const DocsSite: React.FC<DocsSiteProps> = ({ onOpenApp }) => {
 
 const client = new OpenAI({
   apiKey: process.env.KESTREL_API_KEY,
-  baseURL: "http://localhost:8787/v1",
+  baseURL: "${localApiUrl}",
 });
 
 const completion = await client.chat.completions.create({
@@ -59,7 +60,7 @@ console.log(completion.choices[0].message.content);`,
 
 client = OpenAI(
     api_key="sk-kst-your-api-key",
-    base_url="http://localhost:8787/v1",
+    base_url="${localApiUrl}",
 )
 
 resp = client.chat.completions.create(
@@ -160,9 +161,9 @@ print(resp.choices[0].message.content)`,
               </p>
               <div className="base-url">
                 <span>Базовый URL</span>
-                <code>http://localhost:8787/v1</code>
+                <code>{localApiUrl}</code>
                 <button type="button" className="icon-btn" title="Копировать адрес"
-                  onClick={() => copyText('base', 'http://localhost:8787/v1')}>
+                  onClick={() => copyText('base', localApiUrl)}>
                   {copiedKey === 'base' ? <Check size={16} /> : <Copy size={16} />}
                 </button>
               </div>
@@ -206,15 +207,15 @@ print(resp.choices[0].message.content)`,
               <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                   <div>
-                    <div style={{ fontWeight: 600, fontSize: 15 }}>Kestrel Desktop v0.1.0 (Windows x64)</div>
+                    <div style={{ fontWeight: 600, fontSize: 15 }}>Kestrel Desktop v0.2.0 (Windows x64)</div>
                     <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 3 }}>
-                      Electron · Встроенный локальный прокси · Сборка из исходников
+                      Установщик для текущего пользователя · Без встроенных API-ключей
                     </div>
                   </div>
-                  <button type="button" className="btn-primary" onClick={onOpenApp}>
-                    <Terminal size={14} />
-                    <span>Открыть чат</span>
-                  </button>
+                  <a className="btn-primary" href="https://github.com/ddeadada/Kestrel/releases/download/v0.2.0/Kestrel-Setup-0.2.0-x64.exe" target="_blank" rel="noreferrer">
+                    <Download size={14} />
+                    <span>Скачать Setup</span>
+                  </a>
                 </div>
 
                 <div style={{ borderTop: '1px solid var(--border-hairline)', paddingTop: 14 }}>
@@ -224,8 +225,8 @@ print(resp.choices[0].message.content)`,
 npm run build
 npm run electron
 
-# Сборка приложения в dist-clean/win-unpacked
-npm run electron:build`}</code>
+# Установщик в dist-clean (требуется NSIS 3)
+npm run setup`}</code>
                   </pre>
                 </div>
               </div>
@@ -264,7 +265,7 @@ npm run electron:build`}</code>
               <div>
                 <h1 className="page-title">Chat Completions</h1>
                 <p className="page-desc" style={{ marginTop: 6 }}>
-                  <code className="inline-code">POST http://localhost:8787/v1/chat/completions</code>
+                  <code className="inline-code">POST {localApiUrl}/chat/completions</code>
                 </p>
               </div>
 

@@ -21,7 +21,7 @@ monaco.editor.defineTheme('kestrel',{
 type Tab={path:string;original:string;model:monaco.editor.ITextModel;view?:monaco.editor.ICodeEditorViewState|null;
   conflict?:string;saving?:boolean;readId?:number};
 type Props={
-  root:string;request:{path:string}|null;revision:number;
+  root:string;request:{path:string;line?:number}|null;revision:number;
   onFocus:(file:string,line:number)=>void;onSaved:()=>void;
   onDirty:(dirty:boolean)=>void;onTerminal:(running:boolean)=>void;
   attach:(text:string)=>void;
@@ -54,7 +54,7 @@ export default function Studio(props:Props){
   const [terminal,setTerminal]=useState<'closed'|'open'|'hidden'>('closed');
   const [height,setHeight]=useState(222);
   const hooks=useRef(props);
-  const openAction=useRef<(file:string)=>void>(()=>{});
+  const openAction=useRef<(file:string,line?:number)=>void>(()=>{});
   const saveAction=useRef<()=>void>(()=>{});
   const reloadAction=useRef<(force?:boolean)=>void>(()=>{});
   useEffect(()=>{hooks.current=props;});
@@ -83,15 +83,21 @@ export default function Studio(props:Props){
       setPosition((point?.lineNumber??1)+':'+(point?.column??1));
       hooks.current.onFocus(current.current?.path||'',point?.lineNumber??1);
     }
-    function display(tab:Tab|null){
+    function display(tab:Tab|null,line?:number){
       const prev=current.current;
       if(prev)prev.view=instance.saveViewState();
       current.current=tab;
       instance.setModel(tab?.model??null);
       if(tab?.view)instance.restoreViewState(tab.view);
+      if(tab && line){
+        const row=Math.min(tab.model.getLineCount(),Math.max(1,line));
+        instance.setPosition({lineNumber:row,column:1});
+        instance.revealLineInCenter(row);
+      }
       if(tab)requestAnimationFrame(()=>{
         if(disposed||tab!==current.current||!host.current?.offsetWidth)return;
         instance.layout();instance.focus();
+        if(line)instance.revealLineInCenter(instance.getPosition()?.lineNumber??1);
         surface.current?.querySelector('.file-tabs .active')?.scrollIntoView({block:'nearest',inline:'nearest'});
       });
       report();update();
@@ -117,12 +123,12 @@ export default function Studio(props:Props){
         update();
       }catch(e){if(!disposed&&!tab.model.isDisposed()&&tab.readId===id){tab.conflict=message(e);update();}}
     }
-    async function open(path:string){
+    async function open(path:string,line?:number){
       const id=++request;
       setError('');
       if(!path){display(null);return;}
       const existing=opened.get(path);
-      if(existing){display(existing);void reload();return;}
+      if(existing){display(existing,line);void reload();return;}
       try{
         const content=await fileApi('read',hooks.current.root,path);
         if(disposed||id!==request)return;
@@ -133,7 +139,7 @@ export default function Studio(props:Props){
         const tab:Tab={path,original:content,model};
         model.onDidChangeContent(update);
         opened.set(path,tab);
-        display(tab);
+        display(tab,line);
       }catch(e){if(!disposed&&id===request)setError(message(e));}
     }
     async function save(){
@@ -179,7 +185,7 @@ export default function Studio(props:Props){
       opened.clear();current.current=null;editor.current=null;
     };
   },[]);
-  useEffect(()=>{if(props.request)openAction.current(props.request.path);},[props.request]);
+  useEffect(()=>{if(props.request)openAction.current(props.request.path,props.request.line);},[props.request]);
   useEffect(()=>{reloadAction.current();},[props.revision]);
   const all=view.files;
   const tab=all.find(t=>t.path===view.active);

@@ -42,7 +42,11 @@ export function ModelPicker({ models, selected, onSelect }: Props) {
           }}
           onKeyDown={event => {
             if (event.nativeEvent.isComposing || !sorted.length) return;
-            if (event.key === 'Enter') onSelect(sorted[current].id);
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              onSelect(sorted[current].id);
+              return;
+            }
             if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
             event.preventDefault();
             const next = (current + (event.key === 'ArrowDown' ? 1 : -1) + sorted.length) % sorted.length;

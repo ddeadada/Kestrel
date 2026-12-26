@@ -1,7 +1,7 @@
 import { projectName } from '../projectName';
 import { normalize } from '../findText';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CirclePause, Download, Ellipsis, FilePenLine, LoaderCircle, MessageSquare, Pin, PinOff, Search, Trash2, X } from 'lucide-react';
+import { CirclePause, Download, Ellipsis, FilePenLine, FolderCode, GitBranch, LoaderCircle, MessageSquare, Pin, PinOff, Search, Trash2, X } from 'lucide-react';
 import type { Conversation } from '../types';
 import { hasDraft, type Draft } from '../drafts';
 import { exportChat } from '../exportChat';
@@ -152,7 +152,7 @@ export function History({ conversations, search, setSearch, drafts, busy, waitin
                     <button className="history-item-title" title={chat.title} aria-current={chat.id === activeConvId}
                       onClick={() => onSelectConv(chat.id, messageId, query)}>
                       {waiting.includes(chat.id) ? <CirclePause size={15} color="var(--accent)"/> : loading ? <LoaderCircle size={15} className="busy-icon"/> :
-                        chat.pinned ? <Pin size={15}/> : hasDraft(draft) ? <FilePenLine size={15}/> : <MessageSquare size={15}/>}
+                        chat.pinned ? <Pin size={15}/> : hasDraft(draft) ? <FilePenLine size={15}/> : chat.parent?<GitBranch size={15}/>:chat.project?<FolderCode size={15}/>:<MessageSquare size={15}/>}
                       <span>{chat.title}{preview && <small>{preview}</small>}</span>
                     </button>
                     <button className="history-more icon-btn" title="Действия с диалогом"

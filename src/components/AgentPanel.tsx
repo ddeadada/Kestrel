@@ -6,7 +6,7 @@ import { DiffReviewCard } from './DiffReviewCard';
 import './agent.css';
 
 const names:Record<string,string>={
-  project_index:'Индекс проекта',list_dir:'Содержимое папки',find_files:'Поиск файлов',search_files:'Поиск по коду',read_file:'Чтение файла',
+  trace_symbol:'Поиск связей',project_index:'Индекс проекта',list_dir:'Содержимое папки',find_files:'Поиск файлов',search_files:'Поиск по коду',read_file:'Чтение файла',
   write_file:'Запись файла',edit_file:'Правка файла',delete_file:'Удаление файла',verify_project:'Проверка проекта',
   run_command:'Команда PowerShell',web_search:'Поиск в сети',fetch_url:'Открытие ссылки',open_app:'Запуск приложения',
   list_windows:'Список окон',focus_window:'Переключение окна',capture_screen:'Снимок экрана',gui_action:'Управление компьютером',
@@ -18,7 +18,24 @@ function stepCount(n:number) {
   return n+' '+(n>10 && n<15?'шагов':end===1?'шаг':end>1 && end<5?'шага':'шагов');
 }
 
-export function AgentTimeline({steps=[],waiting=false}:{steps?:AgentStep[];waiting?:boolean}) {
+type Navigate=(path:string,line:number)=>void;
+function TraceList({output,open}:{output:string;open?:Navigate}){
+  let hits:{path:string;line:number;kind:string}[]=[];
+  let partial=false;
+  try{
+    const report=JSON.parse(output);
+    partial=report.partial;
+    hits=report.hits.filter((hit:{path:string;line:number})=>typeof hit?.path==='string'&&Number.isInteger(hit.line));
+  }catch{return <pre>{output}</pre>;}
+  return <div className="trace-links">
+    {!hits.length&&<span>Совпадений нет</span>}
+    {hits.map((hit,i)=><button type="button" key={i} disabled={!open} onClick={()=>open?.(hit.path,hit.line)}>
+      <span>{hit.kind==='definition'?'Объявление':hit.kind==='test'?'Тест':'Использование'}</span>
+      {hit.path} · {hit.line}</button>)}
+    {partial&&<span>Показана часть результатов</span>}
+  </div>;
+}
+export function AgentTimeline({steps=[],waiting=false,open}:{steps?:AgentStep[];waiting?:boolean;open?:Navigate}) {
   const [expanded,setExpanded]=useState(false);
   if(!steps.length)return null;
   const last=steps.at(-1)!;
@@ -52,7 +69,7 @@ export function AgentTimeline({steps=[],waiting=false}:{steps?:AgentStep[];waiti
             <small>{s.status==='done' && s.duration!=null?(s.duration<1000?s.duration+' мс':(s.duration/1000).toFixed(1)+' с'):states[s.status]}</small>
             <ChevronRight size={14}/>
           </summary>
-          <pre>{s.output||s.label||states[s.status]}</pre>
+          {s.tool==='trace_symbol' && s.status==='done' && s.output?<TraceList output={s.output} open={open}/>:<pre>{s.output||s.label||states[s.status]}</pre>}
         </details>)}
     </div>
   </section>;

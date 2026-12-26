@@ -1,3 +1,4 @@
+import { Library } from './components/Library';
 import { Launch } from './components/Launch';
 import { useEffect, useState, useMemo } from 'react';
 import type { AIModel, ApiKeyItem, AuthUser, ChatMessage, Conversation, NavTab, PlanId, Theme, UsageLogItem, UserPreferences } from './types';
@@ -19,6 +20,7 @@ import { Faq } from './components/Faq';
 import { DocsSite } from './components/DocsSite';
 import { TopUpModal } from './components/TopUpModal';
 import { CommandPalette } from './components/CommandPalette';
+import './refresh.css';
 
 const DEFAULT_PREFS: UserPreferences = {
   defaultModelId: 'nemotron-35-lightning-or-free',
@@ -115,7 +117,7 @@ export function App() {
     setMemory(prev => ({ ...prev, [id]: value }));
   };
 
-  const updateChat = (id: string, patch: Partial<Pick<Conversation, 'pinned' | 'title' | 'modelId' | 'customTitle' | 'project' | 'agentMode' | 'autoCheck'>>) => {
+  const updateChat = (id: string, patch: Partial<Pick<Conversation, 'pinned' | 'title' | 'modelId' | 'customTitle' | 'project' | 'agentMode' | 'autoCheck' | 'effort'>>) => {
     setConversations(prev => prev.map(c => c.id === id ? { ...c, ...patch } : c));
   };
 
@@ -142,6 +144,48 @@ export function App() {
     id: 'conv-' + crypto.getRandomValues(new Uint32Array(3)).join('-'), title: 'Новый диалог', updatedAt: 'Сейчас',
     group: 'Сегодня', modelId, messages: [],
   });
+
+  const selectChat=(id:string,messageId?:string,query='')=>{
+    closeDrawer();
+    setJump(messageId?{chatId:id,messageId,query}:null);
+    setActiveConvId(id);
+    setActiveTab('chat');
+  };
+  const bookmark=(id:string,messageId:string)=>{
+    setConversations(prev=>prev.map(chat=>{
+      if(chat.id!==id)return chat;
+      const list=chat.bookmarks||[];
+      return {...chat,bookmarks:list.includes(messageId)?list.filter(mid=>mid!==messageId):[...list,messageId]};
+    }));
+  };
+  const startProject=(path?:string)=>{
+    const chat={...createChat(activeConversation.modelId),agentMode:true,project:path,autoCheck:true,updatedAt:new Date().toISOString()};
+    setConversations(prev=>[chat,...prev]);
+    selectChat(chat.id);
+  };
+  function fork(chat:Conversation,msg:ChatMessage){
+    const index=chat.messages.findIndex(m=>m.id===msg.id);
+    if(index<0||busy.includes(chat.id))return;
+    const editing=msg.role==='user';
+    // Share conversation context, never duplicate live file controls or usage charges.
+    const history=chat.messages.slice(0,index+(editing?0:1)).map(m=>({
+      id:crypto.randomUUID(),inherited:true,role:m.role,createdAt:m.createdAt,content:m.content,
+      attachments:m.attachments,modelId:m.modelId,actualModel:m.actualModel,sources:m.sources,failed:m.failed,
+    }));
+    const base=chat.title.replace(/^Ветка(?: \d+)? · /,'').slice(0,51);
+    let number=1;
+    while(conversations.some(c=>c.title==='Ветка '+number+' · '+base))number++;
+    const branch:Conversation={
+      ...createChat(chat.modelId),title:'Ветка '+number+' · '+base,
+      customTitle:true,messages:history,updatedAt:new Date().toISOString(),effort:chat.effort,
+      agentMode:chat.agentMode,project:chat.project,autoCheck:chat.autoCheck,
+      parent:{id:chat.id,message:msg.id},
+    };
+    if(editing)setDraft(branch.id,{text:msg.content,attachments:msg.attachments??[]});
+    setConversations(prev=>[branch,...prev]);
+    selectChat(branch.id);
+    requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>('.studio-view:not([hidden]) .composer-textarea')?.focus());
+  }
 
   const handleClearChats = () => {
     if (busy.length || !window.confirm((studioIds.length?'Будут закрыты редакторы и терминалы, несохранённый код пропадёт. ':'')+'Удалить все диалоги вместе с черновиками? Это действие нельзя отменить.')) return false;
@@ -395,12 +439,7 @@ export function App() {
         waiting={waiting}
         drafts={drafts}
         onUpdateChat={updateChat}
-        onSelectConv={(id, messageId, query = '') => {
-          closeDrawer();
-          setJump(messageId ? { chatId: id, messageId, query } : null);
-          setActiveConvId(id);
-          setActiveTab('chat');
-        }}
+        onSelectConv={selectChat}
         onNewChat={handleNewChat}
         onDeleteConv={handleDeleteConv}
         balanceUsd={balanceUsd}
@@ -437,6 +476,11 @@ export function App() {
         )}
         {conversations.filter(c => studioIds.includes(c.id) || busy.includes(c.id) || (activeTab === 'chat' && activeConvId === c.id)).map(c => (
           <ChatView key={c.id}
+            bookmark={id=>bookmark(c.id,id)} fork={msg=>fork(c,msg)}
+            parent={conversations.find(p=>p.id===c.parent?.id)?.title}
+            backToParent={()=>{if(c.parent)selectChat(c.parent.id,c.parent.message);}}
+            recent={conversations.filter(row=>row.id!==c.id && (row.messages.length||row.project)).slice(0,3)}
+            selectChat={selectChat}
             studioOpen={studioIds.includes(c.id)}
             onStudio={active=>{
               setStudioIds(ids=>active?[...new Set([...ids,c.id])]:ids.filter(id=>id!==c.id));
@@ -467,6 +511,9 @@ export function App() {
           />
         ))}
 
+        {(activeTab==='bookmarks'||activeTab==='projects')&&<Library key={activeTab} section={activeTab}
+          chats={conversations} select={selectChat} start={startProject} busy={busy} waiting={waiting}
+          expand={sidebarCollapsed?()=>setSidebarCollapsed(false):undefined} back={()=>setActiveTab('chat')} bookmark={bookmark}/>}
         {activeTab === 'keys' && (
           <ApiKeysView
             sidebarCollapsed={sidebarCollapsed}

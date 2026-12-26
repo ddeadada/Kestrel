@@ -1,12 +1,18 @@
+import { EffortPicker } from './EffortPicker';
+import { effortLevels } from '../../server/effort.mjs';
 import { useConnections } from '../connections';
 import { Sources } from './Sources';
 import { ModelPicker } from './ModelPicker';
 import { revealText } from '../findText';
 import type { Draft } from '../drafts';
-import { Horizon } from './Brand';
+import { Search } from 'lucide-react';
+import { ChatFind } from './ChatFind';
+import { BlueHour } from './BlueHour';
+import { projectName } from '../projectName';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
+  Bookmark, GitBranch, PencilLine, CornerUpLeft, FolderCode, History, ArrowUpRight, FilePenLine, ListChecks, Languages,
   SlidersHorizontal,
   ArrowUp,
   CornerDownLeft,
@@ -45,12 +51,12 @@ import { ProviderIcon } from './ProviderIcon';
 import './studio.css';
 
 const Studio=React.lazy(()=>import('./Studio'));
-function ContextList({files}:{files:ChatMessage['agentContext']}){
+function ContextList({files,open}:{files:ChatMessage['agentContext'];open?:(path:string,line:number)=>void}){
   if(!files?.length)return null;
   return <details className="studio-context">
     <summary>Контекст модели · {files.length}</summary>
     {files.map(file=><div key={file.path}>
-      <code>{file.path} · {file.start}–{file.end}</code><span>{file.reason}</span>
+      <button type="button" disabled={!open} title={open?'Открыть в редакторе':'Переключитесь на исходный проект'} onClick={()=>open?.(file.path,file.start)}><code>{file.path} · {file.start}–{file.end}</code></button><span>{file.reason}</span>
     </div>)}
   </details>;
 }
@@ -67,6 +73,12 @@ function startChatRequest() {
 }
 
 interface ChatViewProps {
+  bookmark:(id:string)=>void;
+  fork:(msg:ChatMessage)=>void;
+  parent?:string;
+  backToParent:()=>void;
+  recent:Conversation[];
+  selectChat:(id:string)=>void;
   draft: Draft;
   visible: boolean;
   onDraftChange: (draft: Draft) => void;
@@ -82,7 +94,7 @@ interface ChatViewProps {
   balanceUsd: number;
   onWaiting: (waiting: boolean) => void;
   recentProjects: string[];
-  onProject: (patch: Pick<Conversation,'project'|'agentMode'|'autoCheck'>) => void;
+  onProject: (patch: Pick<Conversation,'project'|'agentMode'|'autoCheck'|'effort'>) => void;
   defaultTemperature: number;
   defaultSystemPrompt: string;
   defaultWebSearch: boolean;
@@ -94,6 +106,7 @@ interface ChatViewProps {
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
+  bookmark,fork,parent,backToParent,recent,selectChat,
   draft, visible, studioOpen, onStudio, jump, onDraftChange, onBusy,
   sidebarCollapsed,
   onExpandSidebar,
@@ -114,6 +127,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onRecordUsage,
 }) => {
   const { text: input, attachments } = draft;
+  const [findId,setFindId]=useState(0);
   const [showLatest, setShowLatest] = useState(false);
   const follow = useRef(true);
   const latestDraft = useRef(draft);
@@ -149,7 +163,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [deskOpen,setDeskOpen]=useState<boolean|null>(null);
   const hasDesk=agentMode && !!workspacePath;
   const studio=hasDesk && studioOpen;
-  const [requestFile,setRequestFile]=useState<{path:string}|null>(null);
+  const [requestFile,setRequestFile]=useState<{path:string;line?:number}|null>(null);
   const [dirty,setDirty]=useState(false);
   const [termOpen,setTermOpen]=useState(false);
   const [focusFile,setFocusFile]=useState('');
@@ -162,10 +176,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
     onStudio(false);setDirty(false);setTermOpen(false);setFocusFile('');setRequestFile(null);setDeskOpen(null);
     return true;
   }
-  function showStudio(path?:string){
+  function showStudio(path?:string,line?:number){
     if(!studio){onStudio(true);setDeskOpen(null);}
     if(path){
-      setRequestFile({path});
+      setRequestFile({path,line});
       if((desk.current?.clientWidth||0)<940)setDeskOpen(false);
     }else if(!studio && window.innerWidth<940)setDeskOpen(true);
   }
@@ -187,7 +201,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   },[visible,hasDesk]);
   const [filesOpen,setFilesOpen]=useState(false);
   const [reviewDraft,setReviewDraft]=useState<string|null>(null);
-  const [folderOpen,setFolderOpen] = useState(false);
+  const [folderOpen,setFolderOpen] = useState(()=>agentMode&&!workspacePath);
   const [mode,setMode] = useState<AgentMode>('review');
   const [computer,setComputer] = useState(false);
   const [mcp,setMcp] = useState(false);
@@ -221,6 +235,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const allModels = [...localModels, ...directModels, ...AI_MODELS];
   const selected = allModels.find(m => m.id === selectedModelId);
   const currentModel = selected ?? AI_MODELS.find(m => m.isFree)!;
+  const levels=effortLevels(selected?.id??'');
+  const effort=conversation.effort && levels.includes(conversation.effort)?conversation.effort:'auto';
   const isBlockedByBalance = !connections?.providers.openrouter?.personal && balanceUsd <= 0 && !currentModel.isFree && currentModel.category !== 'pollinations' && currentModel.category !== 'direct';
 
   useEffect(() => {
@@ -258,6 +274,19 @@ export const ChatView: React.FC<ChatViewProps> = ({
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
+
+  useEffect(()=>{
+    if(!visible||!conversation.messages.length)return;
+    const open=(event:KeyboardEvent)=>{
+      if((event.ctrlKey||event.metaKey)&&event.code==='KeyF'&&!event.shiftKey&&!event.altKey&&
+        !event.defaultPrevented&&!document.querySelector('dialog[open],.cmd-overlay')&&
+        !(event.target instanceof Element && event.target.closest('.studio-center'))){
+        event.preventDefault();setFindId(n=>n+1);
+      }
+    };
+    window.addEventListener('keydown',open);
+    return ()=>window.removeEventListener('keydown',open);
+  },[visible,conversation.messages.length]);
 
   const goToLatest = () => {
     const pane = scrollRef.current;
@@ -583,6 +612,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             const suffix=facts.length?'\n[Журнал предыдущей задачи. Перед новой правкой перечитай файл.]\n'+facts.slice(-12).join('\n'):'';
             return [...corrections,{role:m.role,content:m.content+suffix,attachments:m.attachments}];
           }),
+          reasoningEffort:effort,
           temperature,
           maxTokens,
           systemPrompt,
@@ -753,6 +783,26 @@ export const ChatView: React.FC<ChatViewProps> = ({
     changeDraft({ text: e.target.value });
   };
 
+  const insertPrompt=(text:string)=>{
+    changeDraft({text:input.trim()?input.trimEnd()+'\n'+text:text});
+    requestAnimationFrame(()=>{
+      const box=textareaRef.current;
+      if(box){box.focus();box.setSelectionRange(box.value.length,box.value.length);}
+    });
+  };
+  function actions(msg:ChatMessage){
+    const marked=conversation.bookmarks?.includes(msg.id);
+    const user=msg.role==='user';
+    const action=user?'Изменить в новой ветке':'Продолжить в новой ветке';
+    return <>
+      <button type="button" className="msg-action-btn" aria-pressed={!!marked}
+        onClick={()=>bookmark(msg.id)} title={marked?'Убрать из закладок':'Добавить в закладки'}>
+        <Bookmark size={15} fill={marked?'currentColor':'none'}/>
+      </button>
+      <button type="button" className="msg-action-btn" disabled={changing||isStreaming} title={action}
+        onClick={()=>fork(msg)}>{user?<PencilLine size={15}/>:<GitBranch size={15}/>}</button>
+    </>;
+  }
   if (!visible&&!studio) return null;
   const empty = conversation.messages.length === 0 && !isStreaming;
 
@@ -826,6 +876,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
               <span>Команды</span> <kbd>Ctrl P</kbd>
             </button>
           )}
+          {!!conversation.messages.length && <button className="icon-btn chat-find-toggle" title="Найти в диалоге (Ctrl+F)"
+            aria-expanded={!!findId} onClick={()=>setFindId(n=>n?0:1)}><Search size={16}/></button>}
           {sessionTokens > 0 && (
             <div className="telemetry-pill tabular" title="Расход в текущем диалоге">
               <span>{sessionTokens.toLocaleString('ru-RU')} tok</span>
@@ -833,11 +885,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </div>
           )}
 
+          <EffortPicker name={selected?.name??selectedModelId} levels={levels} value={effort}
+            disabled={isStreaming} onChange={next=>onProject({effort:next})}
+            chooseModel={()=>{setParamsOpen(false);setModelMenuOpen(true);}}/>
           <div className="popover-wrap" ref={paramsWrapRef}>
             <button
               type="button"
               className="icon-btn"
               onClick={() => setParamsOpen((v) => !v)}
+              aria-expanded={paramsOpen}
               title="Параметры генерации"
             >
               <SlidersHorizontal size={16} />
@@ -892,6 +948,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
       <div ref={desk} className={studio?"agent-workspace studio-layout":hasDesk?"agent-workspace":"chat-shell"} data-panel={deskOpen===null?"default":deskOpen?"show":"hide"}>
       <div className={(empty ? 'chat-stage empty' : 'chat-stage') + (agentMode ? ' agent-stage':'')}>
+        {visible&&!!findId&&!empty&&<ChatFind pane={scrollRef} focusId={findId} messages={conversation.messages}
+          close={()=>{setFindId(0);textareaRef.current?.focus();}}/>}
+        {parent && <button className="branch-link" onClick={backToParent} title="Перейти к исходному диалогу">
+          <CornerUpLeft size={14}/><span>Из диалога «{parent}»</span></button>}
         {!empty && (
           <div className="chat-scroll" ref={scrollRef} onScroll={e => {
             const node = e.currentTarget;
@@ -905,6 +965,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   return (
                     <div key={msg.id} data-message={msg.id} className="msg-row">
                       <div className="msg-role-label">
+                        <div className="msg-actions">{actions(msg)}</div>
                         <span>Вы</span>
                         <span className="tabular">{msg.createdAt}</span>
                       </div>
@@ -968,8 +1029,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
                       </div>
 
-                      <ContextList files={msg.agentContext}/>
-                      <AgentTimeline steps={msg.agentSteps}/>
+                      <ContextList files={msg.agentContext} open={hasDesk&&msg.agentProject===workspacePath?showStudio:undefined}/>
+                      <AgentTimeline steps={msg.agentSteps} open={hasDesk&&msg.agentProject===workspacePath?showStudio:undefined}/>
                       <TaskProgress plan={msg.agentPlan} notes={msg.agentNotes} steps={msg.agentSteps} edits={msg.pendingEdits}/>
                       {msg.pendingEdits && <Checkpoint edits={msg.pendingEdits} disabled={changing||isStreaming}
                         restore={(edits,undo)=>restoreTask(msg.id,edits,undo)}/>}
@@ -983,7 +1044,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       <MarkdownRenderer content={msg.content} sources={msg.sources} />
                       <Sources items={msg.sources} />
                       <div className="msg-meta-footer">
-                        {msg.interrupted ? (
+                        {msg.inherited?<span>Из исходного диалога</span>:msg.interrupted ? (
                           <span className="interrupted">{msg.interrupted === 'error' ? 'Ответ прерван' : 'Ответ остановлен'}</span>
                         ) : (
                           <span className="tabular mono">
@@ -992,6 +1053,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                           </span>
                         )}
                         <div className="msg-actions">
+                          {actions(msg)}
                           <button
                             type="button"
                             className="msg-action-btn"
@@ -1024,8 +1086,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       )}
                     </div>
 
-                    <ContextList files={contextFiles}/>
-                    <AgentTimeline steps={streamingSteps} waiting={!!approval}/>
+                    <ContextList files={contextFiles} open={hasDesk?showStudio:undefined}/>
+                    <AgentTimeline steps={streamingSteps} waiting={!!approval} open={hasDesk?showStudio:undefined}/>
                     <TaskProgress plan={plan} notes={notes} steps={streamingSteps} live/>
                     {streamingEdits.map(edit=><DiffReviewCard key={edit.id} edit={edit} disabled/>)}
                     {approval && <ApprovalCard key={approval.id} request={approval} draft={reviewDraft} setDraft={setReviewDraft}
@@ -1049,8 +1111,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
           {empty && studio && <div className="studio-intro"><Terminal size={24}/><h2>Агент проекта</h2>
             <p>Попросите объяснить код, найти ошибку или подготовить правку. Укажите файл через @.</p></div>}
           {empty && !agentMode && (
-            <div className="welcome">
-              <Horizon />
+            <div className="welcome welcome-new">
+              <BlueHour/>
               <h1>{webSearch ? 'Что будем искать?' : 'С чего начнём?'}</h1>
             </div>
           )}
@@ -1276,6 +1338,24 @@ export const ChatView: React.FC<ChatViewProps> = ({
               </div>
             </div>
           </div>
+          {empty&&!agentMode&&!conversation.parent&&<>
+            <div className="starter-strip" aria-label="Начать с подсказки">
+              {(webSearch?[
+                {Icon:Globe,title:'Обзор новостей',text:'Найди свежие новости по теме, сравни источники и укажи даты публикаций. Тема — '},
+                {Icon:ListChecks,title:'Проверить факт',text:'Проверь утверждение по первоисточникам и дай ссылки. Утверждение — '},
+              ]:[
+                {Icon:FilePenLine,title:'Улучшить текст',text:'Отредактируй текст, сохрани мой стиль и убери повторы.\n'},
+                {Icon:ListChecks,title:'Составить план',text:'Составь пошаговый план и укажи, с чего начать. Моя цель — '},
+                {Icon:Languages,title:'Перевести',text:'Переведи текст, сохрани тон и форматирование.\n'},
+              ]).map(({Icon,title,text})=><button key={title} onClick={()=>insertPrompt(text)}><Icon size={15}/>{title}</button>)}
+            </div>
+            {!!recent.length&&<div className="recent-chats"><h2>Продолжить работу</h2>
+              {recent.map(row=><button key={row.id} onClick={()=>selectChat(row.id)}>
+                {row.project?<FolderCode size={16}/>:<History size={16}/>}
+                <span>{row.project&&!row.messages.length?projectName(row.project):row.title}</span><ArrowUpRight size={14}/>
+              </button>)}
+            </div>}
+          </>}
           {empty && agentMode && !studio && <AgentStarters append={!!input.trim()} mode={mode} insert={text=>{
             changeDraft({text:input.trim()?input.trimEnd()+'\n'+text:text});
             textareaRef.current?.focus();
@@ -1293,7 +1373,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
       </React.Suspense>}
       {hasDesk && <>
         <button type="button" className="desk-shade" aria-label="Закрыть панель" onClick={()=>setDeskOpen(false)}/>
-        <ProjectDesk studio={studio} activeFile={focusFile} openFile={showStudio} key={workspacePath} root={workspacePath} refresh={revision} busy={isStreaming||changing} readOnly={mode==="read"}
+        <ProjectDesk ask={text=>{
+          insertPrompt(text);
+          if((desk.current?.clientWidth||0)<940)setDeskOpen(false);
+        }} studio={studio} activeFile={focusFile} openFile={showStudio} key={workspacePath} root={workspacePath} refresh={revision} busy={isStreaming||changing} readOnly={mode==="read"}
           autoCheck={autoCheck} setAutoCheck={setAutoCheck} close={()=>setDeskOpen(false)}
           attach={path=>{
             const text=input.trimEnd();

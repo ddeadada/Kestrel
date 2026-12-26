@@ -1,6 +1,6 @@
 import { useConnections } from '../connections';
 import React, { useState } from 'react';
-import { Search, MessageSquare, KeyRound, CreditCard, Layers, Settings, Palette, Plus, CircleHelp } from 'lucide-react';
+import { Search, MessageSquare, KeyRound, CreditCard, Layers, Settings, Palette, Plus, CircleHelp, Bookmark, FolderCode } from 'lucide-react';
 import type { NavTab, Theme } from '../types';
 import { AI_MODELS } from '../data/mockData';
 import { ProviderIcon } from './ProviderIcon';
@@ -93,6 +93,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         onNavigate('models');
         onClose();
       },
+    },
+    {
+      id:'nav-projects',group:'Разделы',label:'Проекты',icon:<FolderCode size={14}/>,
+      action:()=>{onNavigate('projects');onClose();},
+    },
+    {
+      id:'nav-bookmarks',group:'Разделы',label:'Закладки',icon:<Bookmark size={14}/>,
+      action:()=>{onNavigate('bookmarks');onClose();},
     },
     {
       id: 'nav-faq',

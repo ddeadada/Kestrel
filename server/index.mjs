@@ -1,3 +1,5 @@
+import { traceTool,traceSymbol,traceReport } from './references.mjs';
+import { effortOptions } from './effort.mjs';
 import { smartContext,trimTools } from './context.mjs';
 import { projectMemory,buildIndex,indexTool,lookup,verification } from './project.mjs';
 import { workspace, childEnv } from './workspace.mjs';
@@ -347,7 +349,7 @@ function resolveModel(id) {
   if (id.startsWith('direct:')) return providers.route(id);
   if (id.startsWith('ollama:') && id.length > 7) return { provider: 'ollama', model: id.slice(7) };
   if (id.startsWith('lmstudio:') && id.length > 9) return { provider: 'lmstudio', model: id.slice(9) };
-  return Object.hasOwn(MODEL_ROUTING, id) ? MODEL_ROUTING[id] : null;
+  return Object.hasOwn(MODEL_ROUTING, id) ? {...MODEL_ROUTING[id],id} : null;
 }
 
 function providerError(name, status, retryAfter) {
@@ -365,14 +367,17 @@ function providerError(name, status, retryAfter) {
   return name + ' не смог обработать запрос' + (status ? ' (' + status + ')' : '') + '. Повторите позже.';
 }
 
-function chatOptions(route, temperature, maxTokens) {
+function checkEffortError(options,status,details){
+  if((options.reasoning?.effort || options.reasoning_effort) &&
+    [400,422].includes(status) && /reasoning|thinking[_ ](?:level|budget)/i.test(details)){
+    throw Error('Провайдер отклонил параметры рассуждения. Выберите «Авто» в параметрах генерации или смените модель.');
+  }
+}
+
+function chatOptions(route, temperature, maxTokens, effort) {
   const options = { max_tokens: Number(maxTokens) || 2048 };
   if (!route.fixedTemperature) options.temperature = temperature;
-  if (route.provider === 'pollinations' && route.reasoning) options.reasoning_effort = 'low';
-  if (route.provider === 'openrouter' && route.model.endsWith(':free')) {
-    options.reasoning = { enabled: false };
-  }
-  return options;
+  return {...options,...effortOptions(route,effort)};
 }
 
 function endpoint(route) {
@@ -388,7 +393,7 @@ function endpoint(route) {
     : adapters[provider];
 }
 
-async function streamChat(res, {route,messages,temperature,maxTokens,systemPrompt}) {
+async function streamChat(res, {route,messages,temperature,maxTokens,systemPrompt,effort}) {
   const {model,provider}=route;
   const [name,url,key]=endpoint(route);
   const local = provider === 'ollama' || provider === 'lmstudio';
@@ -403,7 +408,7 @@ async function streamChat(res, {route,messages,temperature,maxTokens,systemPromp
       ...(systemPrompt ? [{ role: 'system', content: systemPrompt }] : []),
       ...messages.map(formatOpenAIMessage),
     ],
-    ...chatOptions(route, temperature, maxTokens),
+    ...chatOptions(route, temperature, maxTokens, effort),
     ...(provider === 'lmstudio' ? { stop: ['<|user|>', '<|im_start|>', '<|im_end|>'] } : {}),
     stream: true,
     ...(provider === 'openrouter' ? { stream_options: { include_usage: true } } : {}),
@@ -429,6 +434,7 @@ async function streamChat(res, {route,messages,temperature,maxTokens,systemPromp
     });
     if (!upstream.ok || !upstream.body) {
       const details = await upstream.text();
+      checkEffortError(options,upstream.status,details);
       if (/content safety screening is temporarily unavailable/i.test(details)) {
         throw new Error('У провайдера временно недоступна проверка содержимого. Повторите позже (503).');
       }
@@ -735,7 +741,7 @@ const server = http.createServer(async (req, res) => {
       .join('\n');
 
     try {
-      const options = { messages: chatMessages, temperature, maxTokens, systemPrompt: envLines };
+      const options = { messages: chatMessages, temperature, maxTokens, effort:payload.reasoningEffort, systemPrompt: envLines };
       await streamChat(res, { route, ...options });
     } catch (err) {
       if (!res.destroyed && !res.writableEnded) {
@@ -1029,7 +1035,7 @@ const server = http.createServer(async (req, res) => {
   }
 
 
-  if(req.method==='POST' && ['/api/agent/index','/api/agent/memory','/api/agent/restore'].includes(req.url)){
+  if(req.method==='POST' && ['/api/agent/references','/api/agent/index','/api/agent/memory','/api/agent/restore'].includes(req.url)){
     try{
       const payload=await readBody(req);
       const project=workspace(payload.workspacePath);
@@ -1042,6 +1048,7 @@ const server = http.createServer(async (req, res) => {
       }
       const abort=new AbortController();
       res.once('close',()=>abort.abort());
+      if(req.url.endsWith('/references'))return sendJson(res,200,await traceSymbol(project,payload.query,abort.signal));
       const index=await buildIndex(project,abort.signal);
       return sendJson(res,200,{...index,...memory.load()});
     }catch(error){
@@ -1483,7 +1490,7 @@ Write-Output "OK: $act"
 
     const tools=AGENT_TOOLS.filter(t=>allowed(t.function.name,mode,webSearch,computer));
     if(mode!=='read')tools.push(planTool);
-    if(indexed)tools.push(indexTool);
+    if(indexed)tools.push(indexTool,traceTool);
     const checks=verification(autoCheck && mode!=='read');
     let note='';
     try{note=projectMemory(dataDir,project.root,getEffectiveUser(req).id).load().note;}
@@ -1498,7 +1505,7 @@ Write-Output "OK: $act"
       'Уточнения пользователя имеют приоритет над прежним планом. Если действие отклонено, не обходи отказ. Если проверку пропустили, сообщи об этом.',
       'В конце кратко перечисли фактический результат, изменённые пути и что удалось проверить. Укажи, что осталось непроверенным.',
       webSearch?'Для поиска используй web_search. Приводи номера источников в виде [1].':'',
-      indexed?'Для навигации по незнакомому проекту и зависимостям используй project_index. Это неполный статический анализ. Проверяй вывод по исходникам.':'',
+      indexed?'Для навигации по незнакомому проекту и зависимостям используй project_index. Перед изменением общего интерфейса или поведения функции найди её использования и тесты через trace_symbol. Это неполный статический анализ. Проверяй вывод по исходникам.':'',
       autoCheck && mode!=='read'?'Для тестов используй verify_project. Если тесты уже прошли, не повторяй их без новых правок.':'',
       systemPrompt.trim(),
     ].filter(Boolean).join('\n');
@@ -1545,7 +1552,7 @@ Write-Output "OK: $act"
         send({type:'progress',turn,maxTurns,phase:final?'summary':'thinking'});
         channel.flush(conv);
         trimTools(conv);
-        const request={model:route.model,messages:conv,...chatOptions(route,temperature,maxTokens)};
+        const request={model:route.model,messages:conv,...chatOptions(route,temperature,maxTokens,payload.reasoningEffort)};
         if(route.provider==='openai'){
           request.max_completion_tokens=request.max_tokens;
           delete request.max_tokens;
@@ -1558,6 +1565,7 @@ Write-Output "OK: $act"
         });
         if(!upstream.ok){
           const details=await upstream.text();
+          checkEffortError(request,upstream.status,details);
           if([400,404,422].includes(upstream.status) && /tools|function.call/i.test(details))throw Error(service+' не поддерживает инструменты для этой модели. Выберите другую модель.');
           throw Error(providerError(service,upstream.status,upstream.headers.get('retry-after')));
         }
@@ -1632,7 +1640,8 @@ Write-Output "OK: $act"
             const tool=tools.find(t=>t.function.name===name);
             for(const field of tool.function.parameters.required||[])if(!Object.hasOwn(args,field))throw Error('Отсутствует параметр '+field);
             if((repeats.get(fingerprint)||0)>=2)throw Error('Повторяющаяся ошибка. Выберите другой подход.');
-            const result=name==='project_index'?lookup(await buildIndex(project,signal),args.query):await invoke(name,args,async()=>{
+            const result=name==='trace_symbol'?traceReport(await traceSymbol(project,args.query,signal)):
+              name==='project_index'?lookup(await buildIndex(project,signal),args.query):await invoke(name,args,async()=>{
               if(!mcpTools.has(name))return runTool(name,args);
               const remote=mcpTools.get(name);
               const data=await callMcpStdio(remote.srv,'tools/call',{name:remote.name,arguments:args},signal);

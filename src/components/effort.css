@@ -1,0 +1,175 @@
+.effort-wrap {
+  position:relative;
+  flex:none;
+  --effort-ease:cubic-bezier(.2,.8,.2,1);
+  --effort-line:color-mix(in srgb,var(--accent) 15%,var(--border-hairline));
+}
+.effort-trigger {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-height:32px;
+  padding:0 10px;
+  border-radius:10px;
+  color:var(--text-secondary);
+  font-size:13px;
+}
+.effort-trigger:hover {background:var(--bg-hover)}
+.effort-trigger:is([data-selected=true],[aria-expanded=true]) {
+  color:var(--accent);
+  background:var(--accent-soft);
+}
+.effort-trigger[aria-expanded=true]:not(:focus-visible) {
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 23%,transparent);
+}
+.effort-picker {
+  position:absolute;
+  z-index:52;
+  top:calc(100% + 9px);
+  right:0;
+  width:266px;
+  max-width:calc(100vw - 28px);
+  padding:10px 13px 14px;
+  border:1px solid var(--effort-line);
+  border-radius:19px;
+  background:
+    radial-gradient(ellipse at 50% 130%,var(--accent-soft),transparent 74%),
+    linear-gradient(var(--bg-surface),var(--bg-surface)),var(--bg-canvas);
+  color:var(--text-primary);
+  box-shadow:var(--shadow-md),0 2px 6px #0508180d;
+  font-family:var(--font-sans);
+  transform-origin:86% 0;
+  transition:opacity .15s,transform .2s var(--effort-ease),display .15s allow-discrete;
+}
+.effort-picker[hidden] {
+  display:none;
+  opacity:0;
+  transform:translateY(-5px) scale(.97);
+  pointer-events:none;
+}
+@starting-style {
+  .effort-picker:not([hidden]) {opacity:0;transform:translateY(-6px) scale(.95)}
+}
+.effort-picker button {display:flex;align-items:center;justify-content:center;flex:none}
+.effort-head {
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr) 30px;
+  align-items:center;
+  margin:0 -4px;
+  text-align:center;
+}
+.effort-head strong {font-size:15px;letter-spacing:-.02em;line-height:20px;font-weight:650}
+.effort-head strong span {display:block;animation:effort-label .19s var(--effort-ease)}
+@keyframes effort-label {from {opacity:.25;transform:translateY(3px)}}
+.effort-head button {width:30px;height:30px;border-radius:10px;color:var(--text-muted)}
+.effort-head button[data-fast=true] {color:var(--accent);background:var(--accent-soft)}
+.effort-head svg,.effort-model svg,.effort-max svg {flex:none;transition:transform .28s var(--effort-ease)}
+.effort-head button:enabled:hover,.effort-model:enabled:hover {
+  color:var(--accent);
+  background:var(--accent-soft);
+}
+.effort-head button:first-child:enabled:hover svg {transform:rotate(9deg) scale(1.1)}
+.effort-head button:last-child:enabled:hover svg {transform:rotate(-50deg)}
+.effort-picker .effort-model {
+  max-width:calc(100% - 48px);
+  min-width:0;
+  height:23px;
+  margin:-3px auto 0;
+  padding:0 6px;
+  gap:2px;
+  border-radius:7px;
+  color:var(--text-secondary);
+  font:500 13px/18px var(--font-sans);
+}
+.effort-model span {text-overflow:ellipsis;overflow:hidden;white-space:nowrap;min-width:0}
+.effort-model svg {opacity:.8}
+.effort-model:hover svg {transform:translateX(2px)}
+.effort-controls {display:flex;align-items:center;gap:12px;margin-top:12px}
+.effort-picker .effort-max {
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  color:var(--accent);
+  background:var(--accent-soft);
+  border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);
+}
+.effort-max:enabled:hover {background:color-mix(in srgb,var(--accent) 22%,var(--bg-surface))}
+.effort-max:enabled:hover svg {transform:scale(1.13)}
+.effort-picker .effort-max[aria-pressed=true] {
+  color:var(--bg-canvas);
+  background:var(--accent);
+  box-shadow:0 2px 10px var(--accent-soft);
+}
+.effort-max[aria-pressed=true] svg {animation:effort-loop .33s var(--effort-ease)}
+@keyframes effort-loop {from {transform:scale(.75) rotate(-35deg)}}
+.effort-picker button:disabled,.effort-track[data-disabled=true] {opacity:.55;cursor:default}
+.effort-track {
+  flex:1;
+  min-width:0;
+  height:22px;
+  position:relative;
+  border-radius:20px;
+  background:color-mix(in srgb,var(--accent) 15%,var(--bg-surface));
+  box-shadow:inset 0 1px 3px #0508180d;
+}
+.effort-fill {
+  position:absolute;
+  inset:0 auto 0 0;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 78%,var(--bg-surface)),var(--accent));
+  border-radius:inherit;
+  transition:width .23s var(--effort-ease);
+}
+.effort-stops {position:absolute;inset:0 12px;display:flex;align-items:center;justify-content:space-between}
+.effort-stops i {
+  width:4px;
+  height:4px;
+  border-radius:50%;
+  background:color-mix(in srgb,var(--accent) 50%,var(--bg-surface));
+  transition:background .15s;
+}
+.effort-stops i[data-on=true] {background:color-mix(in srgb,var(--bg-canvas) 66%,var(--accent))}
+.effort-travel {position:absolute;inset:0 14px;pointer-events:none}
+.effort-thumb {
+  position:absolute;
+  top:50%;
+  width:28px;
+  height:28px;
+  translate:-50% -50%;
+  border-radius:50%;
+  background:linear-gradient(155deg,#fff,color-mix(in srgb,var(--accent) 7%,white));
+  box-shadow:0 1px 3px #070d2230,0 3px 9px #070d2217,inset 0 0 0 1px #17255011;
+  transition:left .23s var(--effort-ease),scale .16s,box-shadow .16s;
+}
+.effort-track[data-disabled=false]:hover .effort-thumb {scale:1.06}
+.effort-track:has(input:active) .effort-thumb {scale:.94;transition-duration:.09s}
+.effort-track:has(input:active) .effort-fill {transition-duration:.09s}
+/* The native range keeps pointer, keyboard and screen-reader behavior. */
+.effort-track input[type=range] {
+  position:absolute;
+  top:50%;
+  left:0;
+  translate:0 -50%;
+  appearance:none;
+  width:100%;
+  height:34px;
+  margin:0;
+  padding:0;
+  opacity:0;
+  border:0;
+  cursor:pointer;
+  touch-action:pan-y;
+}
+.effort-track input::-webkit-slider-thumb {appearance:none;width:28px;height:28px}
+.effort-track input::-moz-range-thumb {width:28px;height:28px;border:none}
+.effort-track input:disabled {cursor:default}
+.effort-wrap[data-keyboard=true] .effort-track:has(input:focus) .effort-thumb,
+.effort-picker button:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+@media (forced-colors:active) {
+  .effort-track input[type=range] {appearance:auto;opacity:1}
+  .effort-fill,.effort-travel,.effort-stops {display:none}
+}
+@media(max-width:1180px){
+  .effort-trigger span{display:none}
+  .effort-trigger{padding:0 7px}
+}
+@media(max-width:450px){.effort-picker{right:-34px}}
